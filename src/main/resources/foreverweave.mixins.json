@@ -1,0 +1,25 @@
+{
+	"required": true,
+	"package": "com.example.foreverweave.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": [
+		"ExampleMixin",
+		"ServerCommonPacketListenerMixin",
+		"MinecraftServerAccessor",
+		"MinecraftServerMixin",
+		"FlowingFluidMixin",
+		"PlayerListMixin",
+		"PlayerInfoUpdatePacketAccessor",
+		"PlayerAdvancementsMixin",
+		"MinecraftServerSpawnProtectionMixin",
+		"NetherPortalBlockMixin",
+		"EntityPortalMixin",
+		"BucketItemMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

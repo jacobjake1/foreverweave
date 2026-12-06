@@ -1,0 +1,24 @@
+{
+	"required": true,
+	"package": "com.example.foreverweave.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"ExampleClientMixin",
+		"ClientCommonPacketListenerMixin",
+		"MinecraftClientMixin",
+		"MinecraftClientAccessor",
+		"IntegratedServerMixin",
+		"IntegratedServerAccessor",
+		"ChatComponentMixin",
+		"ClientLevelTintMixin",
+		"RenderSectionRegionMixin",
+		"PortalParticleMixin",
+		"LiquidBlockRendererMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}
