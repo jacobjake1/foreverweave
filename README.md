@@ -1,41 +1,73 @@
+<div align="center">
 
-✦ Foreverweave (Beta 1.0)
+# ✦ Foreverweave
+### *Weave your singleplayer worlds together.*
 
-Weave your singleplayer worlds together. Foreverweave lets you link singleplayer worlds with friends, chat and share advancements across worlds, and open Aether-style Glowstone water portals inspired by Minecraft 20w14∞ to step directly into each other's worlds—with your gear intact.
+![Minecraft](https://shields.io)
+![Mod Loader](https://shields.io)
+![Status](https://shields.io)
 
-✨ Key Features
+**Link singleplayer worlds with friends, chat across dimensions, and step through classic Aether Glowstone water portals that shift into vibrant `20w14∞` RGB rifts when dialed with an anvil-renamed item.**
 
-• Aether × 20w14∞ Rift Portals
-	• Build a classic 4×5 Glowstone portal frame and pour a Water Bucket inside to ignite shimmering Aether water.
-	• Toss any Anvil-renamed item (named after an online friend or server IP) into the water—the portal shifts into that destination's unique RGB color, emits an inward-swirling 20w14∞ particle vortex, and displays a floating holographic status badge (✦ → Friend ● Online) synced for both hosts and visitors.
-• Seamless World Hopping & Headless Hosting
-	• Step through a linked Rift to transfer directly into your friend's world while your own singleplayer world stays alive in the background (or enter low-power sleep mode with /riftsleep).
-	• Your traveling inventory syncs safely across worlds, and /rifthome (or stepping back through a Rift) brings you right back to your home portal.
-• Live Weave Network & Cross-World Chat
-	• See which friends are online across worlds right inside your Tab list (Weave Network [Active]).
-	• Toggle Rift Chat to message friends across separate worlds and receive live chimes when friends unlock advancements or defeat bosses.
-• Chapter Progression (/newchapter)
-	• Ready for a fresh start without deleting your world? Start a new chapter to stash your old gear, reset your spawn for a new adventure, and revisit past chapter stashes anytime with /chapters.
-• 100% Vanilla Server Compatible
-	• Uses vanilla block IDs and standard transfer/cookie packets under the hood, so you can keep Foreverweave installed even when joining unmodded vanilla servers.
+</div>
 
-🌀 How to Build & Dial a Rift Portal
+---
 
-1. Build a standard 4×5 Glowstone frame (2×3 interior).
-2. Right-click the inside of the frame with a Water Bucket to fill it with Aether water.
-3. Rename any item in an Anvil to your friend's Minecraft username (or home for a return portal) and toss it into the water.
-4. Once your friend approves your Rift link, walk into the colored water to step straight into their world!
+## ✨ Features
 
-⌨️ Essential Commands
+### 🌀 Aether × `20w14∞` Rift Portals
+* **Classic Ignition:** Build a **4×5 Glowstone portal frame** and right-click the inside with a **Water Bucket** to fill it with shimmering Aether water.
+* **Anvil Item Dialing:** Toss any item renamed in an **Anvil** (matching an online friend's username or a server IP) into the water. The portal shifts into that destination's unique **RGB color** and spawns an inward-swirling `20w14∞` particle vortex.
+* **Synced Holographic Status:** A floating holographic badge (`✦ → Friend ● Online`) hovers above the frame, synced in real time for both the world host and visiting friends.
 
-• /rift add <username> / /rift invite <username> — Link up with a friend on the Weave Network.
-• /rift visit <username> — Request or jump directly to a friend's world.
-• /rift dial <target> / /rift remove — Re-dial or cleanly dismantle the nearest Rift portal.
-• /rifthome — Return to your own home world from anywhere.
-• /riftsleep — Put your background host into low-resource sleep mode while visiting.
-• /newchapter [name] & /chapters — Archive your current run and begin a fresh chapter in the same world.
+### 🌍 Seamless World Hopping & Background Hosting
+* **Zero-Interruption Transfers:** Step into a linked Rift to transfer directly into your friend's world while your own world stays active in the background.
+* **Traveling Gear Sync:** Your inventory transfers seamlessly with you across worlds, and `/rifthome` (or stepping back through a return Rift) brings you right back to your home portal.
+* **Low-Power Sleep Mode:** Use `/riftsleep` while visiting a friend's world to pause heavy ticking in your background host.
 
-📦 Requirements
+### 💬 Live Weave Network & Cross-World Chat
+* **Global Tab Overlay:** View online and offline linked friends across separate worlds directly in your **Tab list** (`Weave Network [Active]`).
+* **Cross-World Rift Chat & Alerts:** Chat across worlds without needing to be in the same session, and hear live audio chimes when friends unlock advancements or defeat bosses.
 
-• Minecraft: 26.3
-• Mod Loader: Fabric Loader (>=0.20.1) + Fabric API (required on both client and host)
+### 📖 Chapter Progression
+* **Fresh Starts Without Losing History:** Run `/newchapter [name]` to archive your current run's gear into a dedicated stash, reset your spawn for a new adventure, and revisit past chapters anytime with `/chapters`.
+
+### 🛡️ 100% Vanilla Server Compatible
+* Built entirely on vanilla block IDs and standard transfer/cookie packets, allowing you to keep Foreverweave installed even when joining unmodded vanilla servers.
+
+---
+
+## 🛠️ How to Build & Dial a Rift Portal
+
+1. **Build the Frame:** Construct a **4×5 Glowstone frame** (leaving a 2×3 interior).
+2. **Ignite with Water:** Right-click any inner block of the Glowstone frame with a **Water Bucket**.
+3. **Dial a Friend:** Rename any item (e.g., Paper or a Book) in an **Anvil** to your friend's Minecraft username (or `home` for a return portal) and throw it into the water.
+4. **Step Through:** Once your friend approves your Rift link, walk into the colored water to enter their world!
+
+---
+
+## ⌨️ Commands
+
+| Command | Description |
+| :--- | :--- |
+| `/rift add <username>` | Add a friend to your Weave Network list. |
+| `/rift invite <username>` | Invite an online friend to connect and visit your world. |
+| `/rift visit <username>` | Request or step directly into a friend's world. |
+| `/rift dial <target>` | Re-dial the nearest Rift portal to a new friend, IP, or `home`. |
+| `/rift remove` | Cleanly dismantle the nearest Rift portal and its frame. |
+| `/rifthome` | Return immediately to your own home world. |
+| `/riftsleep` | Put your background host into low-resource sleep mode while visiting. |
+| `/newchapter [name]` | Stash your current inventory and begin a fresh chapter in your world. |
+| `/chapters` | List all archived chapters and their stash coordinates. |
+
+---
+
+## 📦 Installation & Requirements
+
+* **Minecraft:** `26.3`
+* **Mod Loader:** Fabric Loader `>=0.20.1`
+* **Dependencies:** [Fabric API](https://modrinth.com) (required on both client and host)
+
+1. Download the latest `foreverweave-1.0.0-beta.1.jar` from the [Releases](../../releases) page.
+2. Place both **Foreverweave** and **Fabric API** into your `.minecraft/mods` folder.
+3. Launch Minecraft `26.3` and open any singleplayer world—your **Rift Bridge** starts automatically!
