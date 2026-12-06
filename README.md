@@ -1,15 +1,7 @@
-<div align="center">
-
 # ✦ Foreverweave
 ### *Weave your singleplayer worlds together.*
 
-![Minecraft](https://shields.io)
-![Mod Loader](https://shields.io)
-![Status](https://shields.io)
-
 **Link singleplayer worlds with friends, chat across dimensions, and step through classic Aether Glowstone water portals that shift into vibrant `20w14∞` RGB rifts when dialed with an anvil-renamed item.**
-
-</div>
 
 ---
 
@@ -66,8 +58,8 @@
 
 * **Minecraft:** `26.3`
 * **Mod Loader:** Fabric Loader `>=0.20.1`
-* **Dependencies:** [Fabric API](https://modrinth.com) (required on both client and host)
+* **Dependencies:** Fabric API (required on both client and host)
 
-1. Download the latest `foreverweave-1.0.0-beta.1.jar` from the [Releases](../../releases) page.
+1. Download the latest `foreverweave-1.0.0-beta.1.jar` from the Releases page.
 2. Place both **Foreverweave** and **Fabric API** into your `.minecraft/mods` folder.
 3. Launch Minecraft `26.3` and open any singleplayer world—your **Rift Bridge** starts automatically!
