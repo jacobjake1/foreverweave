@@ -4,7 +4,7 @@ import com.example.foreverweave.Foreverweave;
 import com.example.foreverweave.bridge.RiftBridgeNetwork;
 import com.example.foreverweave.client.mixin.IntegratedServerAccessor;
 import com.example.foreverweave.portal.TransferHandler;
-import com.mojang.serialization.Codec;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -12,7 +12,9 @@ import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.TransferState;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -22,14 +24,14 @@ import net.minecraft.util.HttpUtil;
 import net.minecraft.world.item.ItemStack;
 
 import java.io.ByteArrayOutputStream;
-import java.util.ArrayList;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 public class BackgroundHostManager {
-    private static final Codec<List<ItemStack>> INVENTORY_CODEC = ItemStack.OPTIONAL_CODEC.listOf();
-
     private static IntegratedServer hostedServer = null;
     private static int hostedPort = -1;
     private static boolean detaching = false;
@@ -51,6 +53,22 @@ public class BackgroundHostManager {
         ServerData currentServer = client.getCurrentServer();
         if (currentServer == null) return false;
         return !("127.0.0.1:" + hostedPort).equals(currentServer.ip);
+    }
+
+    private static Path getRecoveryPath(UUID playerUuid) {
+        return FabricLoader.getInstance().getConfigDir()
+                .resolve("foreverweave")
+                .resolve("recovery_" + playerUuid + ".dat");
+    }
+
+    public static void clearCrashRecovery(UUID playerUuid) {
+        if (playerUuid == null) return;
+        try {
+            Path recoveryFile = getRecoveryPath(playerUuid);
+            Files.deleteIfExists(recoveryFile);
+            Files.deleteIfExists(recoveryFile.resolveSibling(recoveryFile.getFileName() + ".tmp"));
+        } catch (Exception ignored) {
+        }
     }
 
     public static void ensureLocalBridgeOpen(IntegratedServer server) {
@@ -84,13 +102,15 @@ public class BackgroundHostManager {
         ensureLocalBridgeOpen(server);
         Foreverweave.keepLocalServerAlive = true;
 
+        Minecraft client = Minecraft.getInstance();
+        snapshotRemoteInventory(client);
+
         server.execute(() -> {
             ((IntegratedServerAccessor) server).foreverweave$setUuid(null);
             server.getPlayerList().setViewDistance(10);
             server.getPlayerList().setSimulationDistance(10);
         });
 
-        Minecraft client = Minecraft.getInstance();
         if (client.player != null) {
             client.player.sendSystemMessage(
                     Component.literal("§6[Foreverweave] §fYour home world is staying open in the background for friends.")
@@ -101,15 +121,26 @@ public class BackgroundHostManager {
     public static byte[] serializeClientInventory(Minecraft client) {
         if (client.player == null || client.level == null) return null;
         try {
-            List<ItemStack> items = new ArrayList<>();
-            for (int i = 0; i < client.player.getInventory().getContainerSize(); i++) {
-                items.add(client.player.getInventory().getItem(i).copy());
-            }
             var ops = client.level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-            Tag encoded = INVENTORY_CODEC.encodeStart(ops, items).getOrThrow();
+            ListTag slotList = new ListTag();
+
+            for (int i = 0; i < client.player.getInventory().getContainerSize(); i++) {
+                ItemStack stack = client.player.getInventory().getItem(i);
+                if (stack.isEmpty()) continue;
+
+                Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+                Tag encoded = ItemStack.OPTIONAL_CODEC.encodeStart(ops, stack.copy()).getOrThrow();
+
+                CompoundTag entry = new CompoundTag();
+                entry.putInt("Slot", i);
+                entry.putString("ItemId", itemId.toString());
+                entry.put("Stack", encoded);
+                slotList.add(entry);
+            }
 
             CompoundTag root = new CompoundTag();
-            root.put("Items", encoded);
+            root.putLong("SavedAtMs", System.currentTimeMillis());
+            root.put("Slots", slotList);
 
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             NbtIo.writeCompressed(root, out);
@@ -120,9 +151,20 @@ public class BackgroundHostManager {
     }
 
     public static void snapshotRemoteInventory(Minecraft client) {
-        if (!isAwayFromHome()) return;
+        if (!isAwayFromHome() && !detaching) return;
+        if (client.player == null) return;
         byte[] data = serializeClientInventory(client);
-        if (data != null && data.length > 0) cachedRemoteInventory = data;
+        if (data != null && data.length > 0) {
+            cachedRemoteInventory = data;
+            try {
+                Path recoveryFile = getRecoveryPath(client.player.getUUID());
+                Files.createDirectories(recoveryFile.getParent());
+                Path tmpFile = recoveryFile.resolveSibling(recoveryFile.getFileName() + ".tmp");
+                Files.write(tmpFile, data);
+                Files.move(tmpFile, recoveryFile, StandardCopyOption.REPLACE_EXISTING);
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     public static void returnToBackgroundWorld(Minecraft client) {
@@ -146,6 +188,9 @@ public class BackgroundHostManager {
     public static void onReturnedHome() {
         cachedRemoteInventory = null;
         Minecraft client = Minecraft.getInstance();
+        if (client.player != null) {
+            clearCrashRecovery(client.player.getUUID());
+        }
         if (hostedServer != null && client.player != null) {
             var uuid = client.player.getUUID();
             hostedServer.execute(() -> ((IntegratedServerAccessor) hostedServer).foreverweave$setUuid(uuid));

@@ -2,6 +2,7 @@ package com.example.foreverweave.bridge;
 
 import com.example.foreverweave.portal.RiftPortalData;
 import com.example.foreverweave.portal.TransferHandler;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -34,6 +35,7 @@ public class RiftBridgeNetwork {
     });
 
     private static final Map<String, Long> ONLINE_CHIME_COOLDOWN = new ConcurrentHashMap<>();
+    private static final Map<String, Long> RECENT_CHAT_HASHES = new ConcurrentHashMap<>();
     private static Consumer<Component> clientFallbackMessageHandler = null;
     private static ServerSocket bridgeSocket = null;
     private static int activeBridgePort = -1;
@@ -82,7 +84,9 @@ public class RiftBridgeNetwork {
 
     public static synchronized void startBridge(MinecraftServer server, int gamePort, String ownerUsername) {
         boundServer = server;
-        activeGamePort = gamePort;
+        if (!activeGameHost.endsWith(".e4mc.link")) {
+            activeGamePort = gamePort;
+        }
         ownerName = ownerUsername;
         int desiredBridgePort = gamePort + 1;
 
@@ -125,9 +129,12 @@ public class RiftBridgeNetwork {
 
     public static synchronized void stopBridge() {
         stopBridgeSocketOnly();
+        activeGameHost = "127.0.0.1";
+        activeGamePort = -1;
         PresenceRelayClient.stop();
         RiftSessionManager.clearSession();
         ONLINE_CHIME_COOLDOWN.clear();
+        RECENT_CHAT_HASHES.clear();
     }
 
     private static void handleIncomingConnection(Socket socket) {
@@ -144,6 +151,22 @@ public class RiftBridgeNetwork {
             }
             dispatchIncomingMessage(parts[0], parts[1], parts[2], parts[3]);
         } catch (Exception ignored) {
+        }
+    }
+
+    private static int portalSyncTicker = 0;
+
+    public static void tickPortalSync(MinecraftServer server) {
+        if (server.getPlayerList().getPlayerCount() == 0) return;
+        if (++portalSyncTicker < 40) return;
+        portalSyncTicker = 0;
+
+        String serialized = serializeLocalPortals();
+        PortalSyncPayload packet = new PortalSyncPayload(serialized);
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (!server.isSingleplayer() || !player.getGameProfile().name().equalsIgnoreCase(ownerName)) {
+                ServerPlayNetworking.send(player, packet);
+            }
         }
     }
 
@@ -221,6 +244,12 @@ public class RiftBridgeNetwork {
             case "FRIEND_ADD", "FRIEND_ACCEPT" -> PresenceRelayClient.handleFriendPacket(type, sender, replyGameAddr);
             case "CHAT" -> {
                 if (RiftSessionManager.isApprovedForSession(sender) || FriendRegistry.isFriend(sender)) {
+                    String chatKey = sender.toLowerCase() + ":" + payload;
+                    long now = System.currentTimeMillis();
+                    Long lastSeen = RECENT_CHAT_HASHES.put(chatKey, now);
+                    if (lastSeen != null && (now - lastSeen) < 5_000L) {
+                        return;
+                    }
                     Component msg = Component.literal("§d[Rift Chat] §b" + sender + "§f: " + payload);
                     deliverToLocalOwner(msg);
                 }
@@ -276,11 +305,14 @@ public class RiftBridgeNetwork {
             }
             case "APPROVE" -> {
                 RiftSessionManager.approveFriendForSession(sender);
+                String targetAddr = (replyGameAddr != null && replyGameAddr.contains(":") && !replyGameAddr.startsWith("127.0.0.1"))
+                        ? replyGameAddr
+                        : PresenceRelayClient.resolveAddress(sender);
                 boundServer.execute(() -> {
                     for (ServerPlayer p : boundServer.getPlayerList().getPlayers()) {
                         p.sendSystemMessage(Component.literal("§a[Foreverweave] §e" + sender + " §aapproved your Rift request! Opening portal..."));
-                        String[] hp = replyGameAddr.split(":");
-                        if (hp.length == 2) {
+                        if (targetAddr != null && targetAddr.contains(":")) {
+                            String[] hp = targetAddr.split(":");
                             TransferHandler.transferPlayer(p, hp[0], Integer.parseInt(hp[1]));
                         }
                     }

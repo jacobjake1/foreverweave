@@ -96,6 +96,7 @@ public class RiftPortalManager {
         spawnColorShiftBurst(level, nearest.anchorPos(), nearest.waterBlocks(), RiftPortalData.computeColorForTarget(newTarget));
         player.sendSystemMessage(Component.literal("§b[Foreverweave] §fRe-dialed Aether Rift Portal to §e" + newTarget + "§f!"));
     }
+
     public static void removeNearestPortal(ServerPlayer player) {
         ServerLevel level = player.level();
         RiftPortalData data = RiftPortalData.get(level);
@@ -232,6 +233,7 @@ public class RiftPortalManager {
         }
         return List.of();
     }
+
     public static void tickServer(MinecraftServer server) {
         long now = System.currentTimeMillis();
         for (ServerLevel level : server.getAllLevels()) {
@@ -345,9 +347,16 @@ public class RiftPortalManager {
         }
 
         String endpoint = PresenceRelayClient.resolveAddress(target);
-        if (endpoint != null && RiftSessionManager.isApprovedForSession(target)) {
+        if (endpoint == null || endpoint.isEmpty()) {
+            endpoint = RiftSessionManager.getFriendEndpoint(target);
+        }
+
+        if (endpoint != null && endpoint.contains(":") && RiftSessionManager.isApprovedForSession(target)) {
             String[] hp = endpoint.split(":");
             TransferHandler.transferPlayer(player, hp[0], Integer.parseInt(hp[1]));
+        } else if (RiftSessionManager.isApprovedForSession(target)) {
+            PresenceRelayClient.sendToUsername(target, "HELLO", "PING");
+            player.sendSystemMessage(Component.literal("§e[Foreverweave] §fSyncing Rift coordinates with §e" + target + "§f—step back in in 2 seconds!"));
         } else {
             PresenceRelayClient.sendToUsername(target, "REQUEST", "JOIN");
             player.sendSystemMessage(Component.literal("§6[Foreverweave] §fPortal dialed to §e" + target + "§f—sent Rift request, step back in once accepted!"));

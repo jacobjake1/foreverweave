@@ -1,7 +1,6 @@
 package com.example.foreverweave.client;
 
 import com.example.foreverweave.bridge.PresenceRelayClient;
-import com.example.foreverweave.bridge.RiftBridgeNetwork;
 import com.example.foreverweave.portal.RiftPortalData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -21,7 +20,6 @@ public class ClientPortalCache {
 
     private static final Map<BlockPos, Integer> PORTAL_WATER_COLORS = new ConcurrentHashMap<>();
     private static volatile List<HologramEntry> HOLOGRAMS = List.of();
-    private static int remoteSyncTicks = 0;
 
     public static Integer getColorAt(BlockPos pos) {
         return PORTAL_WATER_COLORS.get(pos);
@@ -35,7 +33,6 @@ public class ClientPortalCache {
         if (client.level == null) {
             PORTAL_WATER_COLORS.clear();
             HOLOGRAMS = List.of();
-            remoteSyncTicks = 0;
             RiftPortalData.syncClientWaterBlocks(java.util.Set.of());
             return;
         }
@@ -72,16 +69,6 @@ public class ClientPortalCache {
                 HOLOGRAMS = nextHolograms;
                 applyUpdates(client, latest);
             }
-        } else if (client.getCurrentServer() != null) {
-            if (remoteSyncTicks-- <= 0) {
-                remoteSyncTicks = 40; // Sync every 2 seconds while visiting a friend
-                String[] hp = client.getCurrentServer().ip.split(":");
-                int port = hp.length == 2 ? Integer.parseInt(hp[1]) : 25565;
-                String currentDim = client.level.dimension().identifier().toString();
-                RiftBridgeNetwork.requestRemotePortals(hp[0], port, client.getUser().getName(), payload -> {
-                    client.execute(() -> applyRemotePayload(client, currentDim, payload));
-                });
-            }
         }
 
         if (!PORTAL_WATER_COLORS.isEmpty() && client.player != null) {
@@ -115,7 +102,7 @@ public class ClientPortalCache {
         }
     }
 
-    private static void applyRemotePayload(Minecraft client, String currentDim, String payload) {
+    public static void applyRemotePayload(Minecraft client, String currentDim, String payload) {
         if (client.level == null) return;
         Map<BlockPos, Integer> latest = new HashMap<>();
         List<HologramEntry> nextHolograms = new ArrayList<>();

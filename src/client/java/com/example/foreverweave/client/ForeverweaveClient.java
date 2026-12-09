@@ -1,6 +1,7 @@
 package com.example.foreverweave.client;
 
 import com.example.foreverweave.bridge.FriendRegistry;
+import com.example.foreverweave.bridge.PortalSyncPayload;
 import com.example.foreverweave.bridge.PresenceRelayClient;
 import com.example.foreverweave.bridge.RiftBridgeNetwork;
 import com.example.foreverweave.bridge.RiftChatState;
@@ -11,6 +12,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -71,6 +73,16 @@ public class ForeverweaveClient implements ClientModInitializer {
 				(graphics, tickCounter) -> PortalHologramHud.render(graphics)
 		);
 
+		ClientPlayNetworking.registerGlobalReceiver(PortalSyncPayload.TYPE, (payload, context) -> {
+			Minecraft client = context.client();
+			client.execute(() -> {
+				if (client.level != null) {
+					String currentDim = client.level.dimension().identifier().toString();
+					ClientPortalCache.applyRemotePayload(client, currentDim, payload.serializedPortals());
+				}
+			});
+		});
+
 		RiftBridgeNetwork.setClientFallbackMessageHandler(component -> {
 			Minecraft client = Minecraft.getInstance();
 			client.execute(() -> {
@@ -82,7 +94,15 @@ public class ForeverweaveClient implements ClientModInitializer {
 
 		ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
 			lastScreenWasPause = screen instanceof PauseScreen;
+			if (screen instanceof PauseScreen) {
+				ScreenEvents.remove(screen).register(removed -> {
+					if (!transferringOut && !returningHome) {
+						lastScreenWasPause = false;
+					}
+				});
+			}
 		});
+
 
 		ClientSendMessageEvents.ALLOW_CHAT.register(message -> {
 			if (!RiftChatState.isRiftChatEnabled()) return true;

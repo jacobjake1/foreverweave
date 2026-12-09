@@ -2,55 +2,46 @@ package com.example.foreverweave.mixin;
 
 import com.example.foreverweave.bridge.FriendRegistry;
 import com.example.foreverweave.bridge.PresenceRelayClient;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.AdvancementProgress;
+import net.minecraft.advancements.AdvancementType;
 import net.minecraft.server.PlayerAdvancements;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.PlayerList;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(PlayerAdvancements.class)
 public abstract class PlayerAdvancementsMixin {
 
     @Shadow private ServerPlayer player;
 
-    @WrapOperation(
-            method = "award",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/server/players/PlayerList;broadcastSystemMessage(Lnet/minecraft/network/chat/Component;Z)V"
-            ),
-            require = 0
-    )
-    private void foreverweave$broadcastAdvancementToFriends(PlayerList instance, Component message, boolean overlay, Operation<Void> original) {
-        original.call(instance, message, overlay);
+    @Shadow public abstract AdvancementProgress getOrStartProgress(AdvancementHolder advancement);
 
-        String senderName = this.player.getGameProfile().name();
-        String frame = "TASK";
-        String title = message.getString();
+    @Inject(method = "award", at = @At("RETURN"))
+    private void foreverweave$broadcastAdvancementToFriends(AdvancementHolder advancement, String criterionKey, CallbackInfoReturnable<Boolean> cir) {
+        if (!cir.getReturnValue()) return;
+        if (!this.getOrStartProgress(advancement).isDone()) return;
 
-        if (message.getContents() instanceof TranslatableContents tc) {
-            String key = tc.getKey();
-            if (key.endsWith(".challenge")) {
+        advancement.value().display().ifPresent(display -> {
+            String senderName = this.player.getGameProfile().name();
+            String frame = "TASK";
+            if (display.type() == AdvancementType.CHALLENGE) {
                 frame = "CHALLENGE";
-            } else if (key.endsWith(".goal")) {
+            } else if (display.type() == AdvancementType.GOAL) {
                 frame = "GOAL";
             }
-            Object[] args = tc.getArgs();
-            if (args.length >= 2 && args[1] instanceof Component titleComp) {
-                title = titleComp.getString();
-            }
-        }
 
-        String payload = frame + "|" + title;
-        for (String friend : FriendRegistry.getSavedFriends()) {
-            if (!friend.equalsIgnoreCase(senderName)) {
-                PresenceRelayClient.sendToUsername(friend, "ADVANCEMENT", payload);
+            String title = display.title().getString();
+            String payload = frame + "|" + title;
+
+            for (String friend : FriendRegistry.getSavedFriends()) {
+                if (!friend.equalsIgnoreCase(senderName)) {
+                    PresenceRelayClient.sendToUsername(friend, "ADVANCEMENT", payload);
+                }
             }
-        }
+        });
     }
 }

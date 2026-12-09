@@ -14,17 +14,26 @@ import net.minecraft.sounds.SoundSource;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.net.SocketAddress;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Mixin(PlayerList.class)
 public abstract class PlayerListMixin {
 
     @Shadow @Final private MinecraftServer server;
+
+    @Unique
+    private static final Pattern E4MC_DOMAIN_PATTERN = Pattern.compile("([a-zA-Z0-9-]+\\.e4mc\\.link)");
+
+    @Unique
+    private static String lastDetectedE4mcDomain = "";
 
     private boolean isWorldOwner(String username) {
         if (this.server.getSingleplayerProfile() != null
@@ -51,6 +60,21 @@ public abstract class PlayerListMixin {
 
     @Inject(method = "broadcastSystemMessage(Lnet/minecraft/network/chat/Component;Z)V", at = @At("HEAD"), cancellable = true)
     private void foreverweave$replaceVanillaJoinAndLeaveMessages(Component message, boolean overlay, CallbackInfo ci) {
+        if (message != null) {
+            String raw = message.getString();
+            if (raw.contains(".e4mc.link")) {
+                Matcher m = E4MC_DOMAIN_PATTERN.matcher(raw);
+                if (m.find()) {
+                    String domain = m.group(1);
+                    if (!domain.equalsIgnoreCase(lastDetectedE4mcDomain)) {
+                        lastDetectedE4mcDomain = domain;
+                        RiftBridgeNetwork.setPublicHostOverride(domain, 25565);
+                        System.out.println("[Foreverweave] Captured e4mc tunnel domain: " + domain);
+                    }
+                }
+            }
+        }
+
         if (!this.server.isSingleplayer()) return;
         if (!(message.getContents() instanceof TranslatableContents tc)) return;
 

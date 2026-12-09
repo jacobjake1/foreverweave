@@ -1,5 +1,6 @@
 package com.example.foreverweave.client.mixin;
 
+import com.example.foreverweave.Foreverweave;
 import com.example.foreverweave.client.BackgroundHostManager;
 import com.example.foreverweave.client.ForeverweaveClient;
 import com.example.foreverweave.client.HeadlessHostWindow;
@@ -30,6 +31,7 @@ public abstract class MinecraftClientMixin {
 
     @Inject(method = "stop", at = @At("HEAD"))
     private void foreverweave$shutdownBackgroundOnExit(CallbackInfo ci) {
+        Foreverweave.keepLocalServerAlive = false;
         BackgroundHostManager.shutdownBackgroundServer();
     }
 }
